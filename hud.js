@@ -85,6 +85,10 @@ function titlePlate(painted){
   label('ENTER',587,491,20,accent,true);
   line(640,472,640,496,painted?goldEdge:lineInk);label('开  始',691,492,23,letter,true);
   keycap('2',562,552,31,!painted);label('从暮雨街启程',655,559,20,letter);
+  if(record){
+    keycap('C',520,598,31,!painted);
+    label('继续  ·  '+NAME[areaFor(record.stone)]+'  '+(record.won?'已通关':(record.stone+1)+'/48'),664,605,19,letter);
+  }
   sides(644,70,112,painted?'#b79864':lineInk);tracked('暮雨篇',650,18,32,accent);
 }
 function washLayer(radius){
@@ -99,6 +103,21 @@ function washLayer(radius){
   layer.globalCompositeOperation='destination-in';
   layer.drawImage(mask.canvas,0,0,1280,720);
   c.drawImage(layer.canvas,0,0);
+}
+const scoreNames=['未染之羽','白昼遗梦','永雨之城','逆潮祷告','溺神','雨歇天青'];
+function titleMusic(){
+  const active=score.started&&!score.muted,hover=titleHover===7;
+  const outline='#1c2938',fill=hover?'#fff':'#fffffff0';
+  c.save();
+  poly([1006,46,1027,25,1237,25,1258,46,1237,67,1027,67],fill,outline,1.5);
+  for(const x of [1019,1245])diamond(x,46,3,5,outline);
+  keycap('M',1049,46,32,true);
+  label((active?'播放中':score.muted?'已静音':'试听')+'  ·  未染之羽',1148,52,16,outline,true);
+  for(let j=0;j<3;j++){
+    const x=1220+j*5,r=active?5+4*sin(age*6+j*1.6):[3,7,4][j];
+    line(x,46-r,x,46+r,outline,2);
+  }
+  c.restore();
 }
 function cover(){
   const opening=mode==='coloring',time=opening?titleTime:0;
@@ -119,8 +138,9 @@ function cover(){
     const x=mod(j*277+71,1280),y=mod(149*j+age*(195+45*(j%5)),780)-48;
     if(abs(x-640)>210)line(x,y,x-1,y+12+j%22,hypot(x-640,y-148)<radius?'#95dfff48':'#162b492f');
   }
-  if(!opening&&titleHover>=0){
-    const y=titleHover===0?485:552,r=titleHover===0?123:128;
+  if(!opening)titleMusic();
+  if(!opening&&titleHover>=0&&titleHover!==7){
+    const y=titleHover===0?485:titleHover===6?598:552,r=titleHover===0?123:titleHover===6?164:128;
     for(const d of [-1,1])diamond(640+d*(r+3*sin(age*4)),y,4.5,7,'#141923');
   }
   if(opening){
@@ -152,23 +172,28 @@ function overlay(){
     icon('crest',640,166);glint(640,109,.8);
     title('雨歇天青',342,68,96);
     sides(390,10,200);diamond(640,390,5,9,honey);
-    label('走过六区，击败听雨司祭',640,449,23,pearl,true);
+    label('穿过暮雨，击败听雨司祭',640,449,23,pearl,true);
     label('重试   '+fails+'   次',640,489,18,honey);
     binding(445,578,'ESC','留在殿中继续探索');binding(765,578,'ENTER','重新启程');
     return;
   }
-  icon('seal',640,95);title('风暂歇',213,54,78);
-  sides(257,85,274);label(NAME[zone],640,264,20,honey,true);
-  const leftKeys=[['A  D','移动'],['空格','二段跳'],['Shift','冲刺'],['Shift + J','突刺']];
-  const rightKeys=[['J','横斩 / 连斩'],['W + J','上劈'],['S + J','下劈'],['L','回旋斩']];
-  line(640,306,640,469,'#e9be7159');
-  for(let j=0;j<4;j++){
-    binding(428,319+46*j,...leftKeys[j]);binding(745,319+46*j,...rightKeys[j]);
+  ribbon(1102,50,300,40);
+  label('M  '+(score.muted?'开启配乐':'静音')+'    ·    '+scoreNames[score.index],1102,56,16,mist);
+  icon('seal',640,80,.89);title('风暂歇',178,48,74);
+  sides(217,88,315);label(NAME[zone],640,224,20,honey,true);
+  const lists=[
+    [['A  D','左右移动'],['空格','跳跃 / 展翼'],['贴墙 + 空格','蹬墙跳'],['Shift','冲刺 / 闪避'],['Shift + J','突刺']],
+    [['J','横斩 / 连斩'],['W + J','上劈'],['S + J','下劈 / 弹起'],['冲刺 W+J','上挑'],['L','回旋斩']],
+    [['长按 U','松开蓄力斩'],['F','羽刃  ·  一格'],['I','回血  ·  一格'],['R',boss.active?'战斗中禁用':'回到落脚点'],['F11','全屏']]
+  ];
+  for(let i=0;i<3;i++){
+    if(i)line(180+i*305,263,180+i*305,472,'#e9be7159');
+    lists[i].forEach(([key,action],j)=>binding(260+305*i,280+j*45,key,action));
   }
-  sides(507,11,274);diamond(640,507,4,7,honey);
-  if(!boss.active){keycap('R',574,547,36);label('回到落脚点',677,554,18,mist)}
-  icon('banner',640,601,.84);label('ESC   继续',640,611,20,honey);
-  label('F11   全屏',640,669,16,mist);
+  sides(508,11,355);diamond(640,508,4,7,honey);
+  label('命中积攒羽息   ·   斩碎蓝珠，闪避赤珠与浪潮   ·   蓄力重击可破防',640,554,18,mist);
+  icon('banner',640,612,.85);label('ESC   继续',640,622,20,honey);
+  label(writable?'落脚点自动保存    ·    标题页按 C 继续':'当前浏览器无法保存进度',640,679,16,mist);
 }
 function playerHud(){
   poly([45,25,300,25,324,53,300,81,45,81],lapis,goldEdge,1.2);
@@ -179,8 +204,20 @@ function playerHud(){
   line(219,36,219,70,'#dfb76f99');diamond(219,53,2.5,4,goldEdge);
   icon('plume',243,53,1,hero.flown ? .22 : 1);
   icon('speed',281,53,1,hero.dashed ? .22 : 1);
-  if(zone<3)return;
+  if(notice>0||!writable){
+    const msg=!writable?'此浏览器无法保存进度':'已存至此处';
+    c.save();c.globalAlpha=writable?clamp(notice*3):1;
+    ribbon(170,109,235,35);label(msg,170,115,16,honey);c.restore();
+  }
+  if(zone<3&&hero.focus===0&&hero.hp===7)return;
   ribbon(1120,53,270,56);
+  ribbon(1120,103,239,35);
+  label('羽息',1044,109,15,honey);
+  for(let i=0;i<2;i++){
+    const x=1071+i*71,f=clamp((hero.focus-50*i)/50);
+    rect(x,99,66,8,'#284160');rect(x,99,66*f,8,f===1?jade:'#60bacc');
+    if(f===1){rect(x,99,66,2,cream);diamond(x+33,103,4,7,cream)}
+  }
   const pulse=healthPulse(warningClock,hero.hp);
   for(let j=0;j<7;j++){
     const x=1024+32*j,low=j<hero.hp&&hero.hp<=2;
@@ -205,31 +242,53 @@ function foeHud(){
   }
   for(let i=1;i<8;i++)rect(350+72.5*i,651,1.5,11,'#06173766');
   icon('fin',325,655);c.save();c.translate(1280,0);c.scale(-1,1);icon('fin',325,655);c.restore();
-  if(['warn','burst','rest'].includes(b.state)){
+  if(b.state!=='end'){
+    const ready=b.recover<=0;
+    ribbon(640,690,160,32);
+    label(ready?'破防':'回稳',613,696,15,ready?honey:mist);
+    for(let j=0;j<2;j++){
+      const x=653+24*j;
+      diamond(x,690,9,10,ink);diamond(x,690,7,8,ready?goldEdge:'#557088');
+      diamond(x,690,5,6,ready&&b.poise>=j+1?cream:ink);
+      if(ready&&b.poise===j+.5)poly([x,684,x-5,690,x,696],cream);
+    }
+    if(!ready)line(640,702,640+50*(1-b.recover/4),704,honey,2);
+  }
+  if(['warn','burst','rest','break'].includes(b.state)){
     // Reserve the corner displays and keep the air above the boss clear for dives.
-    const y=max(52,b.y-camY-176);
+    const y=max(b.lock>0?108:52,b.y-camY-176);
     const lo=y<110?394:84,hi=y<110?914:1196;
     let x=clamp(b.x-camX,lo,hi);
     const px=hero.x-camX;
     if(abs(hero.y-camY-34-y)<70&&abs(px-x)<106)x=px+(px<625?133:-133);
     ribbon(x,y,116,38);
-    label(b.state==='rest'?'反击':b.state==='burst'?'暴雨':moves[b.move],x,y+7,20,b.state==='rest'?honey:'#ffeddd');
+    label(b.state==='break'?'破防':b.state==='rest'?'反击':b.state==='burst'?'暴雨':moves[b.move],x,y+7,20,b.state==='rest'?honey:'#ffeddd');
   }
 }
 function hud(){
   if(mode==='pause'||mode==='won'){overlay();return}
   edgeWarning();playerHud();
-  if(boss.active)foeHud();
+  if(boss.active){
+    foeHud();
+    if(boss.lock>0){
+      ribbon(640,50,260,38);label('潮柱将至   ·   离开红线',640,57,17,'#ffb395');
+    }else if(hero.evade>0){ribbon(640,50,158,38);label('完美闪避',640,57,18,jade)}
+  }
   let tip='';const progress=best-FIRST[zone];
-  if(zone===0&&progress<2)tip='A D   移动       长按空格跳高，空中再按一次展翼';
+  if(zone===0&&progress<2)tip='A D 移动    ·    空格跳跃，空中再按一次展翼    ·    Esc 查看招式';
+  else if(zone===0&&save===3)tip='向右跳，按住 D 贴金边，按空格蹬墙后可再跳';
   else if(zone===0&&progress<4)tip='在空中按  SHIFT  冲刺     ·     落地后恢复';
   else if(zone===0&&progress<8)tip='空中按 S + J 下劈刀轮   ·   弹起后可再跳和冲刺';
+  else if(zone===1&&save>=10&&save<=11)tip='在平台右端起跳，按住 D 和 S + J，连续踏过双轮';
   else if(zone===1&&progress<2)tip='S + J 下劈刀轮借力弹起    ·    冲刺不能穿过刀刃';
   else if(zone===2&&progress<2)tip='乘金色升降台到高处，再跃向右侧';
+  else if(zone===2&&progress<8)tip='下落时按住 D 贴金边，按空格蹬墙，再次跳跃展翼';
   else if(zone===2&&progress>=9)tip='从宫顶继续向右，前往暮雨街';
   else if(zone===3&&progress<4)tip='按住 J 连斩    W + J 上劈    S + J 下劈    L 回旋斩';
-  else if(zone===4&&progress<3)tip='冲刺中按 J 突刺    ·    斩碎水弹，击败守卫回复生命';
-  else if(zone===5&&!boss.active&&!crowned)tip='W + J 上劈司祭    ·    跳过水波，趁司祭落地反击';
+  else if(zone===3)tip='长按 U 蓄力，金光亮起后松开   ·   冲刺中按 W + J 上挑';
+  else if(zone===4&&progress<4)tip='命中积攒羽息   ·   每格可按 F 放出羽刃，或按 I 回血';
+  else if(zone===4)tip='蓝珠可斩，赤珠须躲   ·   迎击冲刺可触发完美闪避';
+  else if(zone===5&&!boss.active&&!crowned)tip='离开红线，跳过浪潮   ·   两次蓄力斩可破防';
   if(tip){
     c.font='500 18px CourtSans,sans-serif';
     const w=Math.max(348,Math.ceil(c.measureText(tip).width)+118);
@@ -247,7 +306,11 @@ function render(){
   if(mode==='cover'||(mode==='coloring'&&titleTime<=fadeAt)){cover();return}
   if(mode==='play'&&cache.wash)cache.drawing=cache.painting=cache.wash=null;
   c.save();
-  if(shakeX||shakeY){c.translate(shakeX-5,shakeY-3);c.scale(1290/1280,726/720)}
+  const hitZoom=boss.active&&boss.slam>0?1-smooth(0,.36,.46-boss.slam):0;
+  if(shakeX||shakeY||hitZoom>0){
+    const pad=max(abs(shakeX),abs(shakeY)/.5625,16*hitZoom);
+    c.translate(shakeX-pad,shakeY-pad*.5625);c.scale(1+pad/640,1+pad/640);
+  }
   panorama();platforms();foreground();
   for(const e of guards)sentry(e);
   bossArt(boss);effects();player();bursts();c.restore();hud();

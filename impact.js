@@ -11,6 +11,11 @@ function impactStep(h){
   shakeAge+=dt;
   const m=shake*(1-smooth(0,.145,shakeAge));
   shakeX=Math.round(m*cos(shakeAge*110));shakeY=Math.round(abs(m)*sin(shakeAge*132)*.52);
+  // Vertical impulse on landing. Keep the HUD stable and the physics clock running.
+  if(boss.active&&boss.slam>.28){
+    const u=(.46-boss.slam)/.18;
+    shakeY=Math.round(7*cos(u*PI*3)*(1-u)**2);
+  }
   if(shakeAge>=.145)shake=0;
   h.hurt=max(0,h.hurt-dt);
   const target=!crowned&&h.hp>0&&h.hp<=2?(h.hp===1?1:.58):0;
@@ -24,14 +29,17 @@ function mark(x,y,strength,angle=0,hurt=false){
 }
 function thrust(target,x,y,power,large=false){
   const h=hero,direction=Math.sign(x-h.x)||h.hand;
-  const lift=h.attack==='rise',dive=h.attack==='dive',force=power>=3;
+  const lift=h.attack==='rise'||h.attack==='upper',dive=h.attack==='dive',force=power>=3;
   target.recoil=.4;
   target.rx=direction*(large?8:force?51:32)*(lift||dive?.36:1);
   target.ry=(lift?-1:dive?1:-.3)*(large?7:force?34:21);
   const a=atan2(h.y-32-y,h.x-x),dist=min(large?59:24,hypot(h.y-32-y,h.x-x)*.65);
   mark(x+cos(a)*dist,y+sin(a)*dist,force?1.24:.96,a+PI*.18);
   if(h.lastImpact===h.serial)return;
-  h.lastImpact=h.serial;
+  h.lastImpact=h.serial;earn(h,h.attack==='charge'?14:8);
+  if(h.attack==='cut'&&h.floor<0&&h.vy>0&&h.airHits<2){
+    h.vy=-143;h.airHits++;
+  }
   if(!dive&&!lift&&h.dash<=0)h.kick=-direction*(force?142:88);
   shock(force?5:3,force?3:1.9,direction);
   sound('impact');
@@ -55,6 +63,26 @@ function prepareImpact(){
   cache.tide=[[50,184,465,288,112,69],[628,116,626,394,159,100],[0,834,622,238,312,119],[634,731,605,426,237,167]].map(
     ([x,y,w,h,cw,ch])=>bake(cw,ch,()=>c.drawImage(art.tide,x,y,w,h,0,0,cw,ch))
   );
+  // Recolor kind=0 orb once to ice/cyan-blue while keeping alpha, dark ink lines and bright highlights.
+  const orb=cache.tide[0],ox=orb&&orb.getContext('2d');
+  if(ox){
+    try{
+      const img=ox.getImageData(0,0,orb.width,orb.height),d=img.data;
+      for(let i=0;i<d.length;i+=4){
+        const r=d[i],g=d[i+1],b=d[i+2];
+        if(!d[i+3]||r<=b)continue;
+        d[i]=b*.65+g*.35;
+        d[i+1]=r*.65+g*.35;
+        d[i+2]=min(255,r+(r-b)*.14);
+      }
+      ox.putImageData(img,0,0);
+    }catch(err){
+      // Some browsers restrict pixel reads for sibling assets opened via file://.
+      if(err.name!=='SecurityError')throw err;
+      ox.save();ox.globalCompositeOperation='source-atop';ox.fillStyle='#28caffdc';
+      ox.fillRect(0,0,orb.width,orb.height);ox.restore();
+    }
+  }
   // Cache the edge mask so the clear centre never needs a full-screen filter.
   cache.shade=bake(1280,720,()=>{
     c.translate(640,360);c.scale(1,.5625);
@@ -84,9 +112,9 @@ function edgeWarning(){
 function arcLight(h,angle,u,r,alpha){
   if(u<=.001)return;
   const spin=h.attack==='spin',rush=h.attack==='lunge';
-  const reverse=h.attack==='rise'||(h.attack==='cut'&&h.combo===2);
+  const reverse=h.attack==='upper'||h.attack==='rise'||(h.attack==='cut'&&h.combo===2);
   const dir=reverse?-1:1;
-  const vertical=h.attack==='rise'||h.attack==='dive';
+  const vertical=h.attack==='upper'||h.attack==='rise'||h.attack==='dive';
   const phase=spin?angle-1.02:rush?angle*.4:angle-dir*(vertical?.74:1.02)*min(1,u*2.4);
   const reach=r*(rush?1.09:1.15),width=r*(rush?.47:1.19),height=r*(rush?.51:1.68);
   c.save();c.rotate(phase);c.scale(1,dir);
