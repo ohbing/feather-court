@@ -1,0 +1,89 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>羽时宫 · 暮雨篇</title><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#071323;display:grid;place-items:center;height:100vh;overflow:hidden}
+canvas{outline:none;width:min(100vw,177.77778vh);height:min(100vh,56.25vw)}
+#load {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 4vh, 36px) clamp(20px, 6vw, 40px);
+  text-align: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse 78% 62% at 50% 44%, #152847 0%, #0b162a 58%, #060c18 100%);
+  color: #f6f0e2;
+}
+
+#load[hidden] {
+  display: none;
+}
+
+#load h1 {
+  box-sizing: border-box;
+  max-width: 100%;
+  margin: clamp(18px, 3.6vh, 32px) 0 clamp(14px, 2.8vh, 24px);
+  padding: 0 0 0 .34em;
+  font: 400 clamp(34px, 5.5vw, 58px)/1.25 "Songti SC", "STSong", SimSun, "Noto Serif SC", Georgia, serif;
+  letter-spacing: .34em;
+  color: #f6f0e2;
+}
+
+#load .line {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 2.2vw, 12px);
+  width: min(100%, 340px);
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  font: 400 clamp(13px, 1.5vw, 14px)/1.4 Georgia, "Songti SC", "STSong", SimSun, serif;
+  letter-spacing: .36em;
+  color: #dcc28e;
+}
+
+#load .line::before,
+#load .line::after {
+  content: "";
+  flex: 1 1 0;
+  min-width: 0;
+  height: 1px;
+}
+
+#load .line::before {
+  margin-right: .36em;
+  background: linear-gradient(90deg, rgba(218, 188, 128, 0), rgba(218, 188, 128, .78));
+}
+
+#load .line::after {
+  background: linear-gradient(270deg, rgba(218, 188, 128, 0), rgba(218, 188, 128, .78));
+}
+
+#load #info {
+  box-sizing: border-box;
+  max-width: min(100%, 30em);
+  margin: clamp(22px, 4.2vh, 36px) 0 0;
+  padding: 0 0 0 .12em;
+  font: 400 clamp(13px, 1.5vw, 14px)/1.6 "PingFang SC", "Microsoft YaHei", sans-serif;
+  letter-spacing: .12em;
+  overflow-wrap: anywhere;
+  color: #d8d2c3;
+}
+</style></head><body><canvas width="1280" height="720" tabindex="0" aria-label="羽时宫"></canvas>
+<div id="load"><div class="line">◆</div><h1>羽时宫</h1><div class="line">暮 雨 篇</div><div id="info">正在载入宫殿与雨城</div></div>
+<script src="map.js"></script>
+<script src="pulse.js"></script>
+<script src="impact.js"></script>
+<script src="game.js"></script>
+<script src="combat.js"></script>
+<script src="paint.js"></script>
+<script src="rain.js"></script>
+<script src="hero.js"></script>
+<script src="foes.js"></script>
+<script src="hud.js"></script>
+<script src="start.js"></script>
+</body></html>

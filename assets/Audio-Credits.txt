@@ -1,0 +1,16 @@
+羽时宫 · 音频来源
+
+动作音效
+artisticdude • RPG Sound Pack
+展翼 cloth.wav，冲刺 swing.wav，下劈 swing3.wav，失误 chainmail1.wav，起程及登顶 metal-ringing.wav
+https://opengameart.org/content/rpg-sound-pack
+
+Kenney • Impact Sounds
+起跳 footstep_concrete_001.ogg，落地 footstep_concrete_000.ogg，刀轮碰撞 impactMetal_medium_001.ogg
+https://kenney.nl/assets/impact-sounds
+文件镜像 https://github.com/Mcamento8/open-game-sfx-index/tree/main/audio/impact-sounds
+
+以上动作音效均由原发布方标注为 CC0 1.0。保留源录音，游戏内调节播放音量。美术和代码不在本说明范围内。
+https://creativecommons.org/publicdomain/zero/1.0/
+
+
