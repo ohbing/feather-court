@@ -66,7 +66,22 @@ function createWorldTasks(){
   const tasks=[
     {deps:[],run(){cache.gear=bake(450,450,pinion);cache.blade=bake(210,210,makeBlade)}},
     {deps:['plume','tide'],run(){prepareImpact()}},
-    {deps:['fern'],run(){cache.fern=bake(1012,208,()=>c.drawImage(art.fern,0,0,1012,208))}},
+    {deps:['fern'],run(){
+      cache.fern=bake(1012,328,()=>{
+        // Soften the exposed sides and roots when the player falls below the ledges.
+        c.drawImage(art.fern,0,0,1012,208);
+        rect(0,207,1012,121,'#0e1627');
+        c.globalCompositeOperation='destination-in';
+        const hx=c.createLinearGradient(1,0,1011,0);
+        hx.addColorStop(0,'#0000');hx.addColorStop(.08,'#000');
+        hx.addColorStop(.92,'#000');hx.addColorStop(1,'#0000');
+        rect(0,0,1012,328,hx);
+        const vy=c.createLinearGradient(0,0,0,327);
+        vy.addColorStop(.39,'#000');vy.addColorStop(.65,'#0005');vy.addColorStop(1,'#0000');
+        rect(0,0,1012,328,vy);
+      });
+      cache.ferns=buildFerns();
+    }},
     {deps:['warden'],run(){cache.boss=bake(390,399,()=>c.drawImage(art.warden,0,0,390,399))}},
     {deps:['sentinels'],run(){
       for(let i=0;i<2;i++){
@@ -162,6 +177,33 @@ function panorama(){
     line(x-13,y+s,x,y,'#44537275',1.8);line(x,y,x+13,y+s,'#44537275',1.8);
   }
   motes(.48,80);
+  ferns();
+}
+function buildFerns(){
+  // Place both rows once, below the nearby ledges at their resting positions.
+  // Include a margin so foliage stays clear of the lower side of a steep climb.
+  const list=[],width=cache.fern.width;
+  const [lastX,,lastWidth]=ledges.at(-1);
+  for(let d=0;d<2;d++){
+    for(let x=ledges[0][0]-940+d*450;x<lastX+lastWidth;x+=940){
+      let floor=-Infinity;
+      for(const [lx,ly,w] of ledges){
+        if(lx+w>x-200&&lx<x+width+200)floor=max(floor,ly);
+      }
+      if(floor>-Infinity)list.push([x,floor+124+d*36,d?1:.42]);
+    }
+  }
+  return list;
+}
+function ferns(){
+  const tile=cache.fern;
+  for(const [wx,wy,alpha] of cache.ferns){
+    const x=Math.round(wx-camX),y=Math.round(wy-camY);
+    if(x>=1280||x+tile.width<=0||y>=720||y+tile.height<=0)continue;
+    c.globalAlpha=alpha;
+    c.drawImage(tile,x,y);
+  }
+  c.globalAlpha=1;
 }
 function motes(rate,count){
   c.beginPath();
@@ -175,12 +217,9 @@ function motes(rate,count){
 }
 function foreground(){
   const clockWeight=smooth(3505,4885,camX+640)-smooth(8235,9615,camX+640);
-  for(let d=0;d<2;d++){
-    const y=562+37*d+sin(camY*.008)*14+4*sin(age+d);
-    for(let x=mod(-camX*(1.16+.25*d)+d*453+6*sin(age*.81),940)-940;x<1316;x+=940){
-      if(clockWeight>0&&!d){gear(x+147,850,240,age*.14,clockWeight*.8);gear(x+733,838,206,-age*.12,clockWeight*.8)}
-      c.globalAlpha=d?1:.42;c.drawImage(cache.fern,Math.round(x)-36,Math.round(y));
-    }
+  if(clockWeight>0)for(let x=mod(-camX*1.16+6*sin(age*.81),940)-940;x<1316;x+=940){
+    const opacity=clockWeight*.8*(x<0?1:.42);
+    gear(x+147,850,240,age*.14,opacity);gear(x+733,838,206,-age*.12,opacity);
   }
   c.globalAlpha=1;motes(1.29,39);
   paintRain(c,age,camX,camY,smooth(13020,14200,camX+640)*(1-smooth(20800,22200,camX+640)));
