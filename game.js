@@ -18,14 +18,36 @@ const axis=()=>Number(down("KeyD","ArrowRight"))-Number(down("KeyA","ArrowLeft")
 let mode,clock,age=0,zone,camX,camY,look,save,best,fails,retry,fade,crowned;
 let arts,slowTicks;
 let hero,boss,guards,shots,particles,trail,impacts,echoes;
+
+// The hall widens into the arena before the fight triggers. Ease into its
+// framing over the approach so a dash across the lip cannot whip the camera.
+function updateCamera(snap=false){
+  const h=hero,dx=h.x-left;
+  const arena=boss.active?1:crowned?0:smooth(-270,140,dx);
+  const edge=dx-640,pan=Math.sign(edge)*70*smooth(420,592,abs(edge));
+  look=snap?0:mix(look,clamp(h.vx/390,-1,1)*140,1-exp(-dt*2.4));
+  const tx=mix(clamp(h.x+look-640,0,left),left+pan,arena);
+  const ty=mix(h.y-435,min(ground-545,h.y-245),arena);
+  if(snap){camX=tx;camY=ty;return}
+
+  const sy=h.y-camY;
+  const rx=12+smooth(420,1210,abs(h.vx))*8;
+  const walkY=(h.floor>=0?6:2.6)+smooth(335,215,sy)*10+smooth(435,540,sy)*8;
+  const ry=mix(walkY,9+smooth(315,205,sy)*9,arena)+smooth(330,1000,h.vy)*5;
+
+  // Keep the silhouette clear of the HUD even during recoil and chained dives.
+  camX=near(camX,mix(camX,tx,1-exp(-dt*rx)),1450*dt);
+  camX=clamp(camX,h.x-1196,h.x-84);
+  camY=clamp(mix(camY,ty,1-exp(-dt*ry)),h.y-560,h.y-205);
+}
 function begin(start=0){
   notice=0;updated=false;lastStone=FIRST[start];
-  mode='play';clock=0;zone=start;save=best=FIRST[start];fails=0;crowned=false;look=425;
+  mode='play';clock=0;zone=start;save=best=FIRST[start];fails=0;crowned=false;
   guards=[30,32,34,36,39,41,44,46].map((i,n)=>{
     const [x,y,w]=ledges[i];
     return {anchor:x+w*.58,rx:0,ry:0,recoil:0,x:x+w*.58,base:y-95,y:y-95,kind:[0,1,0,1,1,0,1,0][n],hp:3,timer:1.15,hit:-1,flash:0,post:0,face:1,beat:n};
   });
-  boss={active:false};reset();camX=max(0,hero.x-425);camY=start?hero.y-474:0;fade=.5;
+  boss={active:false};reset();fade=.5;
 }
 function reset(){
   if(boss.active){boss.active=false;save=47}
@@ -37,6 +59,7 @@ function reset(){
   clearImpact();Object.assign(hero,{kick:0,stun:0,hurt:0,hurtDir:1,lastImpact:-1});
   for(const e of guards){e.hit=-1;e.recoil=0;e.x=e.anchor}
   particles=[];shots=[];trail=[];impacts=[];echoes=[];
+  updateCamera(true);
 }
 // Input is committed once. Gameplay and enemy clocks stay stopped until the reveal is over.
 const paintTime=1.88,fadeAt=2.0,entryTime=2.70;
@@ -44,7 +67,7 @@ let titleTime=0,titleHover=-1;
 function startTitle(start){
   if(mode!=='cover')return;
   if(start===6&&record)resumeJourney();else begin(start);
-  fade=0;camY=hero.y-474;
+  fade=0;
   titleTime=0;mode='coloring';held.clear();trackPointer(null);
   sound('start');
 }
@@ -224,7 +247,7 @@ function move(h){
     }
   }
   catchWall(h,lastX,d);
-  if(h.y>h.base+436||h.y-camY>812)miss();
+  if(h.y>h.base+436)miss();
   for(const s of blades){
     if(abs(h.x-s[0])>300)continue;
     const [x,y]=wheel(s,clock);
@@ -248,12 +271,8 @@ function step(){
   if(mode==='play'){
     clock+=dt;
     if(retry>0){retry-=dt;if(retry<=0){reset();fade=.24}}
-    else move(hero);
+    else{move(hero);updateCamera()}
     zone=0;while(hero.x>=SEAMS[zone])zone++;
-    if(abs(hero.vx)>90)look=mix(look,hero.vx>0?425:855,1-exp(-dt*3.4));
-    const k=1-exp(-dt*7);
-    camX=mix(camX,boss.active?left:clamp(hero.x-look,0,left),k);
-    camY=mix(camY,boss.active?ground-554:clamp(hero.base-474,hero.y-580,hero.y-144),k);
   }
   for(const list of [particles,echoes,trail])for(let i=list.length-1;i>=0;i--){
     const s=list[i];s.t-=dt;

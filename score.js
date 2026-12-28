@@ -14,10 +14,10 @@ const score = (() => {
   const PEAK_VOLUME = 0.20;
   const PAUSE_DUCK = 0.42;
   const DUCK_TIME = 0.22;
-  const NORMAL_FADE = 1.2;
-  const FAST_FADE = 0.55;
-  const INITIAL_FADE = 0.35;
-  const RESUME_FADE = 0.16;
+  const NORMAL_FADE = 0.28;
+  const FAST_FADE = 0.16;
+  const INITIAL_FADE = 0.12;
+  const RESUME_FADE = 0.10;
 
   let targetIndex = 0;
   let hasResolved = false;
@@ -79,7 +79,7 @@ const score = (() => {
   function resolveTarget() {
     if (mode === 'cover') return 0;
     if (mode === 'pause' && hasResolved) return targetIndex;
-    if (mode === 'won' || crowned) return 5;
+    if (mode === 'won' || crowned || (boss && boss.active && boss.state === 'end')) return 5;
     if (boss && boss.active) return boss.phase === 2 ? 4 : 3;
     if (mode === 'play' && hasResolved && (retry > 0 ||
         (save === 47 && (targetIndex === 3 || targetIndex === 4)))) return targetIndex;
@@ -99,11 +99,11 @@ const score = (() => {
 
   function createDeck() {
     const audio = new Audio();
-    audio.preload = 'none';
+    audio.preload = 'auto';
     const deck = {
       audio,
       track: -1,
-      url: '',
+      cued: false,
       gain: 0,
       fadeRate: 0,
       loading: false,
@@ -113,7 +113,7 @@ const score = (() => {
     };
 
     audio.addEventListener('playing', () => {
-      if (deck.loading) markDeckReady(deck, deck.token);
+      if (deck.loading && !audio.paused && audio.readyState >= 2) markDeckReady(deck, deck.token);
     });
 
     audio.addEventListener('canplay', () => {
@@ -133,7 +133,10 @@ const score = (() => {
     });
 
     audio.addEventListener('error', () => {
-      if (deck.track >= 0) handleDeckFailure(deck, deck.token, null, true);
+      // Speculative loads get another chance when the track is actually requested.
+      if (audio.error && (deck === pending || deck === active)) {
+        handleDeckFailure(deck, deck.token, null, true);
+      }
     });
 
     return deck;
@@ -173,7 +176,7 @@ const score = (() => {
     } catch (_) {}
     if (resetSource) {
       deck.track = -1;
-      deck.url = '';
+      deck.cued = false;
     }
   }
 
@@ -306,28 +309,50 @@ const score = (() => {
     }
   }
 
-  function startPending(deck, idx) {
-    const url = resolveUrl(idx);
+  // Only the unused player may buffer a prediction. Keep the old track audible
+  // until play() succeeds, even if the browser ignored the preload hint.
+  function preloadNext() {
+    if (!active || active.track !== targetIndex || !active.ready || active.audio.paused ||
+        outgoing || pending || mode === 'pause' || blocked) return;
+
+    let idx = -1;
+    switch (targetIndex) {
+      case 0: idx = 1; break;
+      case 1: if (zone >= 2) idx = 2; break;
+      case 2: idx = zone >= 4 ? 3 : 1; break;
+      case 3: idx = 4; break;
+      case 4: idx = retry > 0 ? 3 : 5; break;
+    }
+    if (idx < 0) return;
+    const free = decks[0] === active ? decks[1] : decks[0];
+    if (!free.cued || free.track !== idx) cue(free, idx);
+  }
+
+  function cue(deck, idx) {
     const audio = deck.audio;
     deck.token++;
-    deck.loading = true;
+    deck.cued = true;
     deck.ready = false;
     deck.playResolved = false;
     deck.fadeRate = 0;
     deck.gain = 0;
-    deck.track = idx;
     audio.loop = idx !== 5;
     try { audio.volume = 0; } catch (_) {}
 
-    if (deck.url !== url || audio.error) {
-      deck.url = url;
-      audio.src = url;
+    if (deck.track !== idx || audio.error) {
+      deck.track = idx;
+      audio.src = resolveUrl(idx);
     } else {
       try {
         if (audio.currentTime > 0) audio.currentTime = 0;
       } catch (_) {}
     }
+  }
 
+  function startPending(deck, idx) {
+    if (!deck.cued || deck.track !== idx || deck.audio.error) cue(deck, idx);
+    deck.cued = false;
+    deck.loading = true;
     pending = deck;
     playDeck(deck, true);
   }
@@ -511,6 +536,7 @@ const score = (() => {
       }
 
       applyVolumes();
+      preloadNext();
     }
   };
 })();

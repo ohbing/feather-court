@@ -27,7 +27,6 @@ function resumeJourney(){
   reset();
   hero.hp=s.hp;hero.focus=s.focus;
   guards.forEach((e,i)=>{e.hp=s.guards[i]});
-  camX=clamp(hero.x-425,0,left);camY=hero.y-474;
 }
 function storeJourney(force=false){
   if(!writable||retry>0||hero.hp<=0)return;
